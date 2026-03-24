@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="UTF-8" />
+    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no" />
+    <title>Conversor a WebP (Python)</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@stlite/mountable@0.39.0/build/stlite.css" />
+  </head>
+  <body>
+    <div id="root"></div>
+    <script src="https://cdn.jsdelivr.net/npm/@stlite/mountable@0.39.0/build/stlite.js"></script>
+    <script>
+      stlite.mount({
+        requirements: ["Pillow"], // Instalamos la librería de imágenes
+        entrypoint: "app.py",
+        files: {
+          "app.py": `
+import streamlit as st
+from PIL import Image
+import io
+import zipfile
+
+st.title("🖼️ Conversor Python a WebP")
+st.write("Sube tus imágenes PNG/JPG y descárgalas en formato WebP.")
+
+# Selector de archivos (reemplaza a la carpeta 'photos')
+uploaded_files = st.file_uploader("Elige tus imágenes", type=['png', 'jpg', 'jpeg'], accept_multiple_files=True)
+
+if uploaded_files:
+    webp_images = []
+    st.write(f"Convertiendo {len(uploaded_files)} imágenes...")
+    
+    # Crear un archivo ZIP en memoria
+    zip_buffer = io.BytesIO()
+    
+    with zipfile.ZipFile(zip_buffer, "a", zipfile.ZIP_DEFLATED, False) as zip_file:
+        for uploaded_file in uploaded_files:
+            # Abrir imagen
+            img = Image.open(uploaded_file)
+            
+            # Convertir a WebP
+            img_byte_arr = io.BytesIO()
+            img.save(img_byte_arr, format='WEBP', optimize=True, quality=80)
+            
+            # Nombre nuevo
+            new_filename = uploaded_file.name.rsplit(".", 1)[0] + ".webp"
+            
+            # Guardar en el ZIP
+            zip_file.writestr(new_filename, img_byte_arr.getvalue())
+            st.success(f"✅ {new_filename} listo")
+
+    # Botón para descargar todo
+    st.download_button(
+        label="Download ZIP con todas las imágenes",
+        data=zip_buffer.getvalue(),
+        file_name="imagenes_webp.zip",
+        mime="application/zip"
+    )
+`,
+        },
+      }, document.getElementById("root"));
+    </script>
+  </body>
+</html>
